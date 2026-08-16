@@ -1,7 +1,0 @@
-Manifest-Version: 1.0
-Automatic-Module-Name: dev.yhh.fluxnetworksultimateaddon.bootstrap
-Specification-Title: fluxnetworks_ultimate_addon_bootstrap
-Specification-Version: 1.0.0
-Implementation-Title: Flux Networks Ultimate Addon Bootstrap
-Implementation-Version: 1.0.0
-

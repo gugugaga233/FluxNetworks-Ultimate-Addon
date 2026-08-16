@@ -1,6 +1,0 @@
-Manifest-Version: 1.0
-Specification-Title: fluxnetworks
-Specification-Version: 8.0.0
-Implementation-Title: Flux Networks Ultimate Overlay
-Implementation-Version: 1.0.0
-

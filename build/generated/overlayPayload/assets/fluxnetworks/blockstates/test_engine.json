@@ -1,7 +1,0 @@
-{
-  "variants": {
-    "": {
-      "model": "fluxnetworks:block/test_engine"
-    }
-  }
-}
