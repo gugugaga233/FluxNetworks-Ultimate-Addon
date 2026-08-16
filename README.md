@@ -1,6 +1,6 @@
 # Flux Networks Ultimate Addon
 
-该工程把已经验收的 Flux Networks 魔改版封装为官方 Flux Networks 8.0.0 的附属模组。
+该工程是 Flux Networks 8.0.0 的附属模组。
 
 ## 安装
 
@@ -9,7 +9,7 @@
 1. `FluxNetworks-1.21.1-8.0.0.jar`
 2. `FluxNetworks-Ultimate-Addon-1.21.1-1.0.0.jar`
 
-不要同时安装 `patch-source/FluxNetworks-1.21.1-8.0.1-modded.jar`。它只是构建附属时使用的已验收输入，不是交付模组。
+
 
 附属严格校验官方 JAR。只有下面这个原版文件会被接受：
 
