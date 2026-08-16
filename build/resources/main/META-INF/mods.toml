@@ -1,0 +1,32 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "fluxnetworks_ultimate_addon"
+version = "1.0.0"
+displayName = "Flux Networks Ultimate Addon"
+logoFile = "assets/fluxnetworks/icon.png"
+authors = "gugugaga233"
+description = '''Adds the BigNumber energy system, ultimate devices and test engine to Flux Networks 8.0.0.'''
+
+[[dependencies.fluxnetworks_ultimate_addon]]
+modId = "neoforge"
+mandatory = true
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.fluxnetworks_ultimate_addon]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.fluxnetworks_ultimate_addon]]
+modId = "fluxnetworks"
+mandatory = true
+versionRange = "[8.0.0,8.0.1)"
+ordering = "AFTER"
+side = "BOTH"

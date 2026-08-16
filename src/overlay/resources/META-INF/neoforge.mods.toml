@@ -1,0 +1,77 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+issueTrackerURL = "https://github.com/SonarSonic/Flux-Networks/issues"
+license = "MIT"
+
+[[mods]]
+modId = "fluxnetworks"
+version = "8.0.0"
+displayName = "Flux Networks"
+displayURL = "https://www.curseforge.com/minecraft/mc-mods/flux-networks"
+logoFile = "assets/fluxnetworks/icon.png"
+authors = "Sonar Sonic, BloCamLimb"
+description = '''Wireless Energy Networks'''
+
+[[mods]]
+modId = "fluxnetworks_ultimate_addon"
+version = "1.0.0"
+displayName = "Flux Networks Ultimate Addon"
+logoFile = "assets/fluxnetworks/icon.png"
+authors = "gugugaga233"
+description = '''Adds the BigNumber energy system, ultimate devices and test engine to Flux Networks 8.0.0.'''
+
+[[dependencies.fluxnetworks]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.fluxnetworks]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.fluxnetworks]]
+modId = "modernui"
+type = "optional"
+versionRange = "[3.11,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.fluxnetworks]]
+modId = "jei"
+type = "optional"
+versionRange = "[19,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.fluxnetworks]]
+modId = "the_one_probe"
+type = "optional"
+versionRange = "[12,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.fluxnetworks_ultimate_addon]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.fluxnetworks_ultimate_addon]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.fluxnetworks_ultimate_addon]]
+modId = "fluxnetworks"
+type = "required"
+versionRange = "[8.0.0,8.0.1)"
+ordering = "AFTER"
+side = "BOTH"
