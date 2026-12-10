@@ -1,32 +1,33 @@
 # Flux Networks Ultimate Addon
 
-该工程是 Flux Networks 8.0.0 的附属模组。
+Flux Networks 的独立附属：增加终极通量节点、终极能量存储器和大数能量传输。**原版 Flux Networks 是必装前置。**
 
-## 安装
+An independent addon for Flux Networks with Ultimate Flux connectors, Ultimate Flux Storage, and large-number energy transfer. **The original Flux Networks mod is required.**
 
-只把以下两个 JAR 放入同一个 `mods` 文件夹：
+## 安装 / Installation
 
-1. `FluxNetworks-1.21.1-8.0.0.jar`
-2. `FluxNetworks-Ultimate-Addon-1.21.1-1.0.0.jar`
+选择与你的 Minecraft 和加载器匹配的一行，把**官方前置与附属成品 JAR**一起装入 `mods`。不要混装两个加载器的版本，也不要安装 `patch-source/` 中的构建输入。
 
+Choose the matching Minecraft version and loader. Install **both the official dependency and the addon** in `mods`. Do not mix loader builds or install files from `patch-source/`.
 
+| Minecraft | Loader | Addon version in this repository | Required Flux Networks | Project |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge | `1.0.29` | `FluxNetworks-1.21.1-8.0.0.jar` | [Root build](build.gradle), [overlay sources](neo-overlay-source/) |
+| 1.20.1 | Forge | `1.0.25-forge` | `FluxNetworks-1.20.1-7.2.1.15.jar` | [Forge project](forge-1.20.1/) |
 
-附属严格校验官方 JAR。只有下面这个原版文件会被接受：
+[官方前置 / Official dependency](https://www.curseforge.com/minecraft/mc-mods/flux-networks) · [构建 / Build guide](docs/build.md)
 
-```text
-SHA-256 29E511B2D76F85BD247AA213A92BB059ECC037FCC3FED82BAFFCFF97B638D3A6
-```
+## 更新记录 / Changelogs
 
-## 构建
+- NeoForge: [历史更新 / Archived changelogs](docs/changelog-neoforge.md)
+- Forge: [1.0.25-forge](docs/forge/CHANGELOG-1.0.25-forge.md) · [1.0.24-forge](docs/forge/CHANGELOG-1.0.24-forge.md) · [1.0.23-forge](docs/forge/CHANGELOG-1.0.23-forge.md)
 
-```powershell
-.\gradlew.bat clean build
-```
+## 问题反馈 / Support
 
-成品输出到：
+请在 [Issues](https://github.com/gugugaga233/FluxNetworks-Ultimate-Addon/issues) 提供加载器和模组版本、复现步骤及相关日志。传能问题请附节点类型、相邻设备和连接面。上传日志前先移除敏感信息。
 
-```text
-build/libs/FluxNetworks-Ultimate-Addon-1.21.1-1.0.0.jar
-```
+Include the loader and mod versions, steps to reproduce, and relevant logs. For transfer issues, include the connector type, adjacent block, and connected face. Redact sensitive information before posting logs.
 
-构建会校验官方 JAR、魔改源 JAR、55 个替换类、59 个新增类和 140 个新增或修改资源。附属通过 NeoForge 的早期模组读取服务，把内嵌 overlay 与官方 JAR 合并成单个 `fluxnetworks` 模块，因此不会产生 `sonar.fluxnetworks.*` split-package 冲突。
+## 署名与许可 / Credits and licensing
+
+Based on [Flux Networks](https://github.com/SonarSonic/Flux-Networks) by SonarSonic, BloCamLimb, and contributors. See [LICENSE](LICENSE) for the upstream MIT code notice. Upstream GUI designs and resources retain their separate [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) terms and attribution to BloCamLimb. This addon is not the official Flux Networks distribution.

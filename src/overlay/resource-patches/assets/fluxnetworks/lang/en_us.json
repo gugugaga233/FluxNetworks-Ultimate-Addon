@@ -1,3 +1,8 @@
 {
-  "gui.fluxnetworks.ultimate.tower_layers": "High energy level active"
+  "commands.fluxnetworks.draconic_pylon_input": "Draconic Energy Pylon OP input: %s",
+  "commands.fluxnetworks.draconic_pylon_input.status": "Draconic Energy Pylon OP input is currently %s",
+  "commands.fluxnetworks.draconic_pylon_input.enabled": "Draconic Energy Pylon OP input is now enabled. Current state: %s",
+  "commands.fluxnetworks.draconic_pylon_input.disabled": "Draconic Energy Pylon OP input is now disabled. Current state: %s",
+  "gui.fluxnetworks.ultimate.tower_layers": "High energy level active",
+  "fluxnetworks.ultimate.limit_hint": "Enter a whole FE limit (e.g. 1e100) or unlimited. Press Enter to apply."
 }

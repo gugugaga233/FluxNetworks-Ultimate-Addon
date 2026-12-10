@@ -1,0 +1,11 @@
+{
+  "parent": "fluxnetworks:block/flux_point",
+  "render_type": "cutout",
+  "textures": {
+    "gray": "fluxnetworks:block/gray",
+    "top": "fluxnetworks:block/other",
+    "colour": "fluxnetworks:block/tier1_colour",
+    "particle": "fluxnetworks:block/other",
+    "front": "fluxnetworks:block/front"
+  }
+}

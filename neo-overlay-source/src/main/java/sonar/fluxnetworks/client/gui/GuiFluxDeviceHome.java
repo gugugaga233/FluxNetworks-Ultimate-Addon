@@ -1,0 +1,233 @@
+package sonar.fluxnetworks.client.gui;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.locale.Language;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import org.lwjgl.glfw.GLFW;
+import sonar.fluxnetworks.FluxConfig;
+import sonar.fluxnetworks.api.FluxConstants;
+import sonar.fluxnetworks.api.FluxTranslate;
+import sonar.fluxnetworks.client.gui.basic.GuiButtonCore;
+import sonar.fluxnetworks.client.gui.basic.GuiTabCore;
+import sonar.fluxnetworks.client.gui.button.FluxEditBox;
+import sonar.fluxnetworks.client.gui.button.SwitchButton;
+import sonar.fluxnetworks.common.connection.FluxMenu;
+import sonar.fluxnetworks.common.connection.TransferHandler;
+import sonar.fluxnetworks.common.device.TileFluxDevice;
+import sonar.fluxnetworks.register.ClientMessages;
+import sonar.fluxnetworks.common.device.UltimateFluxConnectorHandler;
+import sonar.fluxnetworks.common.device.UltimateTransferLimit;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.network.chat.Component;
+
+import javax.annotation.Nonnull;
+
+/**
+ * The home page.
+ */
+public class GuiFluxDeviceHome extends GuiTabCore {
+
+    public FluxEditBox mCustomName;
+    public FluxEditBox mPriority;
+    public FluxEditBox mLimit;
+
+    public SwitchButton mSurgeMode;
+    public SwitchButton mDisableLimit;
+    public SwitchButton mChunkLoading;
+    private String mFiniteLimitText;
+
+    //private int timer;
+
+    public GuiFluxDeviceHome(@Nonnull FluxMenu menu, @Nonnull Player player) {
+        super(menu, player);
+    }
+
+    @Override
+    public EnumNavigationTab getNavigationTab() {
+        return EnumNavigationTab.TAB_HOME;
+    }
+
+    public TileFluxDevice getDevice() {
+        return (TileFluxDevice) menu.mProvider;
+    }
+
+    @Override
+    public void init() {
+        super.init();
+
+        int color = getNetwork().getNetworkColor() | 0xFF000000;
+        mCustomName = FluxEditBox.create(FluxTranslate.NAME.get() + ": ", font,
+                        leftPos + 16, topPos + 28, 144, 12)
+                .setOutlineColor(color);
+        mCustomName.setMaxLength(TileFluxDevice.MAX_CUSTOM_NAME_LENGTH);
+        mCustomName.setValue(getDevice().getCustomName());
+        mCustomName.setResponder(string -> {
+            CompoundTag tag = new CompoundTag();
+            tag.putString(FluxConstants.CUSTOM_NAME, mCustomName.getValue());
+            ClientMessages.editTile(getToken(), getDevice(), tag);
+        });
+        addRenderableWidget(mCustomName);
+
+        mPriority = FluxEditBox.create(FluxTranslate.PRIORITY.get() + ": ", font,
+                        leftPos + 16, topPos + 45, 144, 12)
+                .setOutlineColor(color)
+                .setDigitsOnly()
+                .setAllowNegatives(true);
+        mPriority.setMaxLength(5);
+        mPriority.setValue(String.valueOf(getDevice().getRawPriority()));
+        mPriority.setResponder(string -> {
+            int priority = Mth.clamp(mPriority.getValidInt(),
+                    TransferHandler.PRI_USER_MIN, TransferHandler.PRI_USER_MAX);
+            CompoundTag tag = new CompoundTag();
+            tag.putInt(FluxConstants.PRIORITY, priority);
+            ClientMessages.editTile(getToken(), getDevice(), tag);
+        });
+        addRenderableWidget(mPriority);
+
+        mLimit = FluxEditBox.create(FluxTranslate.TRANSFER_LIMIT.get() + ": ", font,
+                        leftPos + 16, topPos + 62, 144, 12)
+                .setOutlineColor(color);
+        if (getDevice().getTransferHandler() instanceof UltimateFluxConnectorHandler ultimate) {
+            mFiniteLimitText = ultimate.getFiniteLimitText();
+            mLimit.setMaxLength(UltimateTransferLimit.MAX_LENGTH);
+            mLimit.setTooltip(Tooltip.create(Component.translatable("fluxnetworks.ultimate.limit_hint")));
+            mLimit.setValue(getDevice().getDisableLimit() ? UltimateTransferLimit.UNLIMITED : mFiniteLimitText);
+            mLimit.setOnCommit(this::commitUltimateLimit);
+        } else {
+            mFiniteLimitText = null;
+            mLimit.setDigitsOnly().setMaxValue(Long.MAX_VALUE);
+            mLimit.setMaxLength(15);
+            mLimit.setValue(String.valueOf(getDevice().getRawLimit()));
+            mLimit.setResponder(string -> {
+                CompoundTag tag = new CompoundTag();
+                tag.putLong(FluxConstants.LIMIT, mLimit.getValidLong());
+                ClientMessages.editTile(getToken(), getDevice(), tag);
+            });
+        }
+        addRenderableWidget(mLimit);
+
+        mSurgeMode = new SwitchButton(this, leftPos + 140, topPos + 120,
+                getDevice().getSurgeMode(), color);
+        mDisableLimit = new SwitchButton(this, leftPos + 140, topPos + 132,
+                getDevice().getDisableLimit(), color);
+        mButtons.add(mSurgeMode);
+        mButtons.add(mDisableLimit);
+
+        if (!getDevice().getDeviceType().isStorage()) {
+            mChunkLoading = new SwitchButton(this, leftPos + 140, topPos + 144,
+                    getDevice().isForcedLoading(), color);
+            mChunkLoading.setClickable(FluxConfig.enableChunkLoading);
+            mButtons.add(mChunkLoading);
+        }
+    }
+
+    private String currentUltimateLimitText() {
+        return mDisableLimit.isChecked() ? UltimateTransferLimit.UNLIMITED : mFiniteLimitText;
+    }
+
+    private void commitUltimateLimit() {
+        String input = mLimit.getValue();
+        if (input.equals(currentUltimateLimitText())) return;
+        UltimateTransferLimit limit = UltimateTransferLimit.parse(input);
+        if (limit != null) {
+            if (limit.amount() != null) mFiniteLimitText = limit.text();
+            mDisableLimit.setChecked(limit.amount() == null);
+            ClientMessages.editTile(getToken(), getDevice(), limit.toEditTag());
+        }
+        mLimit.setValue(currentUltimateLimitText());
+    }
+
+    @Override
+    protected void drawForegroundLayer(GuiGraphics gr, int mouseX, int mouseY, float deltaTicks) {
+        super.drawForegroundLayer(gr, mouseX, mouseY, deltaTicks);
+
+        int color = getNetwork().getNetworkColor();
+        renderNetwork(gr, getNetwork().getNetworkName(), color, topPos + 8);
+        renderTransfer(gr, getDevice(), leftPos + 30, topPos + 90);
+
+        if (mCustomName.getValue().isEmpty()) {
+            int y = mCustomName.getY() + (mCustomName.getHeight() - 8) / 2;
+            gr.drawString(font,
+                    Language.getInstance().getOrDefault(getDevice().getBlockState().getBlock().getDescriptionId()),
+                    mCustomName.getX() + 4, y, FluxConstants.INVALID_NETWORK_COLOR);
+        }
+
+        gr.drawString(font, FluxTranslate.SURGE_MODE.get(), 20 + leftPos, 120 + topPos, color);
+        gr.drawString(font, FluxTranslate.DISABLE_LIMIT.get(), 20 + leftPos, 132 + topPos, color);
+
+        if (mChunkLoading != null) {
+            gr.drawString(font, FluxTranslate.CHUNK_LOADING.get(), 20 + leftPos, 144 + topPos, color);
+        }
+    }
+
+    @Override
+    public void onButtonClicked(GuiButtonCore button, float mouseX, float mouseY, int mouseButton) {
+        super.onButtonClicked(button, mouseX, mouseY, mouseButton);
+        if (mouseButton == GLFW.GLFW_MOUSE_BUTTON_LEFT && button instanceof SwitchButton switchButton) {
+            if (switchButton == mSurgeMode) {
+                switchButton.toggle();
+                CompoundTag tag = new CompoundTag();
+                tag.putBoolean(FluxConstants.SURGE_MODE, mSurgeMode.isChecked());
+                ClientMessages.editTile(getToken(), getDevice(), tag);
+            } else if (switchButton == mDisableLimit) {
+                if (mFiniteLimitText != null) commitUltimateLimit();
+                switchButton.toggle();
+                if (mFiniteLimitText != null) mLimit.setValue(currentUltimateLimitText());
+                CompoundTag tag = new CompoundTag();
+                tag.putBoolean(FluxConstants.DISABLE_LIMIT, mDisableLimit.isChecked());
+                ClientMessages.editTile(getToken(), getDevice(), tag);
+            } else if (switchButton == mChunkLoading) {
+                // delayed toggle, wait for server response
+                CompoundTag tag = new CompoundTag();
+                tag.putBoolean(FluxConstants.FORCED_LOADING, !mChunkLoading.isChecked());
+                ClientMessages.editTile(getToken(), getDevice(), tag);
+            }
+        }
+    }
+
+    /*@Override
+    public void tick() {
+        super.tick();
+        if (timer == 0) {
+            C2SNetMsg.requestNetworkUpdate(network, FluxConstants.TYPE_NET_BASIC);
+        }
+        if (chunkLoading != null) {
+            chunkLoading.toggled = tileEntity.isForcedLoading();
+        }
+        timer++;
+        timer %= 100;
+    }*/
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (mCustomName != null) {
+            int color = getNetwork().getNetworkColor() | 0xFF000000;
+            mCustomName.setOutlineColor(color);
+            mPriority.setOutlineColor(color);
+            mLimit.setOutlineColor(color);
+            mSurgeMode.setColor(color);
+            mDisableLimit.setColor(color);
+            if (mChunkLoading != null) {
+                mChunkLoading.setColor(color);
+                mChunkLoading.setChecked(getDevice().isForcedLoading());
+            }
+        }
+    }
+
+    @Override
+    public boolean onMouseClicked(double mouseX, double mouseY, int mouseButton) {
+        if (super.onMouseClicked(mouseX, mouseY, mouseButton)) {
+            return true;
+        }
+        if (mouseButton == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (mouseX >= leftPos + 20 && mouseX < leftPos + 155 && mouseY >= topPos + 8 && mouseY < topPos + 20) {
+                switchTab(EnumNavigationTab.TAB_SELECTION, false);
+                return true;
+            }
+        }
+        return false;
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "fluxnetworks",
+  "ingredients": [
+    {
+      "item": "fluxnetworks:flux_controller"
+    },
+    {
+      "item": "fluxnetworks:ultimate_flux_storage"
+    },
+    {
+      "item": "minecraft:ender_chest"
+    }
+  ],
+  "result": {
+    "item": "fluxnetworks:personal_network_interface_0",
+    "count": 1
+  }
+}

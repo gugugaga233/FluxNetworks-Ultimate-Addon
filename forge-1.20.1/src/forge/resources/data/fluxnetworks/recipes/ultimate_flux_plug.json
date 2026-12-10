@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "fluxnetworks",
+  "ingredients": [
+    {
+      "item": "fluxnetworks:flux_plug"
+    },
+    {
+      "item": "fluxnetworks:ultimate_flux_storage"
+    },
+    {
+      "item": "minecraft:nether_star"
+    }
+  ],
+  "result": {
+    "item": "fluxnetworks:ultimate_flux_plug_0",
+    "count": 1
+  }
+}

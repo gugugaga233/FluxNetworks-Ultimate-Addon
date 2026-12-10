@@ -5,6 +5,17 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.tree.ClassNode
+
+buildscript {
+    // ASM comes from the pinned Gradle wrapper and is needed only at build time.
+    dependencies {
+        classpath files(new File(gradle.gradleHomeDir, 'lib/asm-9.7.jar'),
+                        new File(gradle.gradleHomeDir, 'lib/asm-tree-9.7.jar'))
+    }
+}
 
 plugins {
     id 'java'
@@ -22,20 +33,144 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
-def officialJarCandidates = [
-        layout.projectDirectory.file('../原mod/FluxNetworks-1.21.1-8.0.0.jar'),
-        layout.projectDirectory.file('../.addon-work/FluxNetworks-1.21.1-8.0.0.jar')
-]
-def officialJar = officialJarCandidates.find { it.asFile.isFile() } ?: officialJarCandidates.first()
+def officialJar = layout.projectDirectory.file(
+        providers.gradleProperty('officialFluxJar').getOrElse('local-deps/FluxNetworks-1.21.1-8.0.0.jar'))
 def modifiedJar = layout.projectDirectory.file('patch-source/FluxNetworks-1.21.1-8.0.1-modded.jar')
 def generatedOverlayPayload = layout.buildDirectory.dir('generated/overlayPayload')
 def generatedBootstrapResources = layout.buildDirectory.dir('generated/bootstrapResources')
 def resourcePatchDirectory = layout.projectDirectory.dir('src/overlay/resource-patches')
+def upstreamSources = layout.projectDirectory.dir('neo-overlay-source/src')
+def releaseClassSources = [
+        'sonar/fluxnetworks/api/energy/BigNumber',
+        'sonar/fluxnetworks/api/misc/FluxConfigurationType',
+        'sonar/fluxnetworks/client/gui/GuiFluxDeviceHome',
+        'sonar/fluxnetworks/client/gui/button/FluxEditBox',
+        'sonar/fluxnetworks/client/mui/DeviceHomeTab',
+        'sonar/fluxnetworks/common/data/DraconicPylonSettings',
+        'sonar/fluxnetworks/common/data/FluxDeviceConfigComponent',
+        'sonar/fluxnetworks/common/device/FluxConnectorHandler',
+        'sonar/fluxnetworks/common/device/SideTransfer',
+        'sonar/fluxnetworks/common/device/UltimateFluxConnectorHandler',
+        'sonar/fluxnetworks/common/device/TileFluxConnector',
+        'sonar/fluxnetworks/common/device/TileFluxDevice',
+        'sonar/fluxnetworks/common/device/TileUltimateFluxPlug',
+        'sonar/fluxnetworks/common/device/UltimateTransferLimit',
+        'sonar/fluxnetworks/common/integration/energy/DraconicPylonConnector',
+        'sonar/fluxnetworks/common/util/FluxCommands',
+        'sonar/fluxnetworks/common/util/FluxUtils',
+        'sonar/fluxnetworks/register/Channel',
+        'sonar/fluxnetworks/register/Registration',
+        'sonar/fluxnetworks/register/RegistryBlocks'
+]
+// Retain unrelated methods from the pinned release, not the experimental root build.
+def selectiveOverlays = [
+        'sonar/fluxnetworks/api/energy/BigNumber.class': [
+                add: ['toExactTransferDecimal()Ljava/math/BigDecimal;']],
+        'sonar/fluxnetworks/common/device/TileFluxDevice.class': [
+                replace: ['collectImplicitComponents(Lnet/minecraft/core/component/DataComponentMap$Builder;)V']],
+        'sonar/fluxnetworks/common/device/TileUltimateFluxPlug.class': [:],
+        'sonar/fluxnetworks/common/device/TileUltimateFluxPlug$EnergyStorage.class': [:],
+        'sonar/fluxnetworks/common/device/TileUltimateFluxPlug$BigNumberEnergyStorage.class': [
+                replace: ['receiveEnergy(Lsonar/fluxnetworks/api/energy/BigNumber;Z)Lsonar/fluxnetworks/api/energy/BigNumber;']],
+        'sonar/fluxnetworks/common/device/UltimateFluxConnectorHandler.class': [
+                replace: ['getRequest()J', 'getBufferContainerRequestLong()J',
+                          'getBufferContainerRequest(Lsonar/fluxnetworks/api/energy/BigNumber;)Lsonar/fluxnetworks/api/energy/BigNumber;',
+                          'onCycleStart()V', 'onCycleEnd()V', 'sendToLongConsumers()V',
+                          'sendToBigNumberConsumers()V', 'sendToBigIntegerConsumers()V',
+                          'receive(JLnet/minecraft/core/Direction;ZJ)J', 'extract(JLnet/minecraft/core/Direction;ZJ)J',
+                          'extract(Lsonar/fluxnetworks/api/energy/BigNumber;Lnet/minecraft/core/Direction;Z)Lsonar/fluxnetworks/api/energy/BigNumber;',
+                          'getTransferLimitForTarget(Lnet/minecraft/world/level/block/entity/BlockEntity;)J',
+                          'remainingExactCycleBudget(Lsonar/fluxnetworks/api/energy/BigNumber;J)Lsonar/fluxnetworks/api/energy/BigNumber;',
+                          'writeCustomTag(Lnet/minecraft/nbt/CompoundTag;B)V',
+                          'readCustomTag(Lnet/minecraft/nbt/CompoundTag;B)V',
+                          'writePacketBuffer(Lnet/minecraft/network/FriendlyByteBuf;B)V',
+                          'readPacketBuffer(Lnet/minecraft/network/FriendlyByteBuf;B)V'],
+                add: ['getWidePointOutput()Ljava/lang/String;', 'getFiniteLimitText()Ljava/lang/String;',
+                      'getSavedLimitText()Ljava/util/Optional;', 'setLimit(J)V',
+                      'readExactLimit(Ljava/lang/String;)V',
+                      'storeExactLimit(Lsonar/fluxnetworks/common/device/UltimateTransferLimit;)V',
+                      'changeSettings(Lnet/minecraft/nbt/CompoundTag;)Z',
+                      'applyConfiguration(Lsonar/fluxnetworks/common/data/FluxDeviceConfigComponent;J)V',
+                      'formatSymbolicOutput(Lsonar/fluxnetworks/api/energy/BigNumber;)Ljava/lang/String;',
+                      'getExactTargetLimit(Lnet/minecraft/world/level/block/entity/BlockEntity;)J',
+                      'getTargetLimit(Lnet/minecraft/world/level/block/entity/BlockEntity;J)J',
+                      'limitExactTargetOffer(Lsonar/fluxnetworks/common/device/SideTransfer;Lsonar/fluxnetworks/api/energy/BigNumber;)Lsonar/fluxnetworks/api/energy/BigNumber;',
+                      'remainingCycleBudget(Lsonar/fluxnetworks/api/energy/BigNumber;JJ)J',
+                      'pylonBalanceAfter(Lsonar/fluxnetworks/api/energy/BigNumber;Lsonar/fluxnetworks/api/energy/BigNumber;Ljava/math/BigDecimal;Ljava/math/BigDecimal;)Lsonar/fluxnetworks/api/energy/BigNumber;',
+                      'addExternalEnergyContainer(Lsonar/fluxnetworks/api/energy/BigNumber;)V',
+                      'receive(Lsonar/fluxnetworks/api/energy/BigNumber;Lnet/minecraft/core/Direction;ZJ)Lsonar/fluxnetworks/api/energy/BigNumber;',
+                      'sendToPylon(Lsonar/fluxnetworks/common/device/SideTransfer;Lsonar/fluxnetworks/api/energy/BigNumber;)V'],
+                fields: ['widePointOutput', 'exactLimit']],
+        'sonar/fluxnetworks/common/util/FluxUtils.class': [
+                replace: ['getTransferInfo(Lsonar/fluxnetworks/api/device/IFluxDevice;Lsonar/fluxnetworks/api/energy/EnergyType;)Ljava/lang/String;']],
+        'sonar/fluxnetworks/register/Channel.class': [fields: ['PROTOCOL']],
+        'sonar/fluxnetworks/register/Registration.class': [
+                replace: ['registerPayloadHandler(Lnet/neoforged/neoforge/network/event/RegisterPayloadHandlersEvent;)V']]
+]
+def vanillaFluxBlocks = ['flux_block', 'flux_plug', 'flux_point', 'flux_controller',
+                         'basic_flux_storage', 'herculean_flux_storage', 'gargantuan_flux_storage']
+def ultimateBlocks = ['ultimate_flux_storage'] +
+        (0..10).collect { "ultimate_flux_point_${it}" } + (0..10).collect { "ultimate_flux_plug_${it}" }
+def addonBlocks = ultimateBlocks + ['test_engine'] + (0..8).collect { "personal_network_interface_${it}" }
+def pickaxeTagPath = 'data/minecraft/tags/block/mineable/pickaxe.json'
+def releaseResourceFiles = [(pickaxeTagPath): upstreamSources.file("generated/resources/${pickaxeTagPath}")]
+addonBlocks.each { id ->
+    String path = "data/fluxnetworks/loot_table/blocks/${id}.json"
+    String sourceSet = ultimateBlocks.contains(id) ? 'generated' : 'main'
+    releaseResourceFiles[path] = upstreamSources.file("${sourceSet}/resources/${path}")
+}
+def compileReleaseOverlay = tasks.register('compileReleaseOverlay', JavaCompile) {
+    source(releaseClassSources.collect { upstreamSources.file("main/java/${it}.java") })
+    classpath = files(modifiedJar) + sourceSets.main.compileClasspath
+    javaCompiler = javaToolchains.compilerFor(java.toolchain)
+    destinationDirectory = layout.buildDirectory.dir('classes/java/releaseOverlay')
+    options.release = 21
+    options.sourcepath = files()
+}
 def officialSha256 = '29E511B2D76F85BD247AA213A92BB059ECC037FCC3FED82BAFFCFF97B638D3A6'
-def modifiedSha256 = 'CCC8B49110434F57D315A299E1CF1114BA95F984063FFAE865BDBF60BCD963DF'
+def modifiedSha256 = '873E1EE74CBA5B90D64B3B8A43611647875A4DD5DB976EC4ECD619CD73CD1E54'
 
 static String sha256(byte[] bytes) {
     return MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString().toUpperCase(Locale.ROOT)
+}
+
+static byte[] overlayMembers(byte[] baseline, byte[] compiled, Map selection) {
+    def reader = new ClassReader(baseline)
+    def target = new ClassNode()
+    def donor = new ClassNode()
+    reader.accept(target, 0)
+    new ClassReader(compiled).accept(donor, 0)
+    if (target.name != donor.name) {
+        throw new GradleException("Method overlay class mismatch: ${target.name} and ${donor.name}")
+    }
+    (selection.replace ?: []).each { signature ->
+        int index = target.methods.findIndexOf { it.name + it.desc == signature }
+        def method = donor.methods.find { it.name + it.desc == signature }
+        if (index < 0 || method == null || target.methods[index].access != method.access) {
+            throw new GradleException("Invalid method overlay: ${target.name}.${signature}")
+        }
+        target.methods[index] = method
+    }
+    (selection.add ?: []).each { signature ->
+        def method = donor.methods.find { it.name + it.desc == signature }
+        if (method == null || target.methods.any { it.name + it.desc == signature }) {
+            throw new GradleException("Invalid new method: ${target.name}.${signature}")
+        }
+        target.methods.add(method)
+    }
+    (selection.fields ?: []).each { name ->
+        def field = donor.fields.find { it.name == name }
+        int index = target.fields.findIndexOf { it.name == name }
+        if (field == null || (index >= 0 &&
+                (target.fields[index].access != field.access || target.fields[index].desc != field.desc))) {
+            throw new GradleException("Invalid field overlay: ${target.name}.${name}")
+        }
+        if (index < 0) target.fields.add(field)
+        else target.fields[index] = field
+    }
+    def writer = new ClassWriter(reader, 0)
+    target.accept(writer)
+    return writer.toByteArray()
 }
 
 static String sha256(File file) {
@@ -104,7 +239,7 @@ def calculateDiff = {
                 !name.matches('assets/fluxnetworks/lang/[a-z_]+\\.json')) return false
         return !original.containsKey(name) || sha256(original[name]) != sha256(patched[name])
     }.sort()
-    if (changedClasses.size() != 55 || addedClasses.size() != 59 || resourceChanges.size() != 140) {
+    if (changedClasses.size() != 58 || addedClasses.size() != 61 || resourceChanges.size() != 143) {
         throw new GradleException("Unexpected patch surface: ${changedClasses.size()} changed classes, " +
                 "${addedClasses.size()} added classes, ${resourceChanges.size()} resources")
     }
@@ -113,9 +248,12 @@ def calculateDiff = {
 }
 
 tasks.register('prepareOverlayPayload') {
+    dependsOn compileReleaseOverlay
     inputs.file(officialJar)
     inputs.file(modifiedJar)
     inputs.dir(resourcePatchDirectory)
+    inputs.dir(compileReleaseOverlay.flatMap { it.destinationDirectory })
+    inputs.files(releaseResourceFiles.values())
     outputs.dir(generatedOverlayPayload)
     doLast {
         def diff = calculateDiff()
@@ -127,6 +265,20 @@ tasks.register('prepareOverlayPayload') {
             File destination = new File(output, name)
             destination.parentFile.mkdirs()
             Files.write(destination.toPath(), diff.patched[name])
+        }
+
+        project.copy {
+            from(compileReleaseOverlay.get().destinationDirectory)
+            into(output)
+        }
+        selectiveOverlays.each { name, selection ->
+            File donor = new File(output, name)
+            donor.bytes = overlayMembers(diff.patched[name], donor.bytes, selection)
+        }
+        releaseResourceFiles.each { name, sourceFile ->
+            File destination = new File(output, name)
+            destination.parentFile.mkdirs()
+            Files.copy(sourceFile.asFile.toPath(), destination.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         }
 
         project.fileTree(resourcePatchDirectory).matching { include '**/*.json' }.files.each { patchFile ->
@@ -159,6 +311,11 @@ tasks.register('prepareOverlayPayload') {
 
 sourceSets.main.resources.srcDir(generatedBootstrapResources)
 
+tasks.processResources {
+    inputs.property('addon_version', project.version.toString())
+    filesMatching('META-INF/mods.toml') { expand(addon_version: project.version.toString()) }
+}
+
 neoForge {
     version = neo_version
     parchment {
@@ -178,8 +335,17 @@ neoForge {
     }
 }
 
+repositories {
+    maven {
+        url = 'https://maven.izzel.io/releases/'
+        content { includeGroup('icyllis.modernui') }
+    }
+}
+
 dependencies {
     compileOnly files(officialJar)
+    compileOnly('icyllis.modernui:ModernUI-Core:3.11.1') { transitive = false }
+    compileOnly('icyllis.modernui:ModernUI-NeoForge:1.21.1-3.11.1.9') { transitive = false }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -196,7 +362,10 @@ def overlayJar = tasks.register('overlayJar', Jar) {
     reproducibleFileOrder = true
 
     from(generatedOverlayPayload)
-    from('src/overlay/resources')
+    inputs.property('addon_version', project.version.toString())
+    from('src/overlay/resources') {
+        filesMatching('META-INF/neoforge.mods.toml') { expand(addon_version: project.version.toString()) }
+    }
     from(sourceSets.main.output.classesDirs) {
         include 'dev/yhh/fluxnetworksultimateaddon/FluxNetworksUltimateAddon.class'
     }
@@ -232,7 +401,10 @@ tasks.jar {
     preserveFileTimestamps = false
     reproducibleFileOrder = true
     exclude 'dev/yhh/fluxnetworksultimateaddon/FluxNetworksUltimateAddon.class'
-    from('src/launcher/resources')
+    inputs.property('addon_version', project.version.toString())
+    from('src/launcher/resources') {
+        filesMatching('META-INF/neoforge.mods.toml') { expand(addon_version: project.version.toString()) }
+    }
     from(zipTree(officialJar)) {
         include 'assets/fluxnetworks/icon.png'
     }
@@ -302,9 +474,50 @@ tasks.register('auditAddonJar') {
 
         def overlay = readZip(outer[payload])
         def diff = calculateDiff()
+        def releaseClasses = [:]
+        File releaseClassesDir = compileReleaseOverlay.get().destinationDirectory.get().asFile
+        project.fileTree(releaseClassesDir).matching { include '**/*.class' }.files.each { classFile ->
+            String name = releaseClassesDir.toPath().relativize(classFile.toPath()).toString()
+                    .replace(File.separatorChar, '/' as char)
+            releaseClasses[name] = classFile.bytes
+        }
+        releaseClassSources.each { name ->
+            if (!releaseClasses.containsKey(name + '.class')) {
+                throw new GradleException("Release class did not compile: ${name}")
+            }
+        }
+        selectiveOverlays.each { name, selection ->
+            releaseClasses[name] = overlayMembers(diff.patched[name], releaseClasses[name], selection)
+        }
         (diff.changedClasses + diff.addedClasses).each { name ->
-            if (!overlay.containsKey(name) || sha256(overlay[name]) != sha256(diff.patched[name])) {
+            def expected = releaseClasses.getOrDefault(name, diff.patched[name])
+            if (!overlay.containsKey(name) || sha256(overlay[name]) != sha256(expected)) {
                 throw new GradleException("Overlay class is missing or changed: ${name}")
+            }
+        }
+        (releaseClasses + releaseResourceFiles.collectEntries { name, file -> [(name): file.asFile.bytes] })
+                .each { name, expected ->
+                    if (!overlay.containsKey(name) || sha256(overlay[name]) != sha256(expected)) {
+                        throw new GradleException("Release overlay entry is missing or changed: ${name}")
+                    }
+                }
+        def parseOverlayJson = { name -> new JsonSlurper().parseText(new String(overlay[name], StandardCharsets.UTF_8)) }
+        def pickaxeBlocks = parseOverlayJson(pickaxeTagPath).values
+        def requiredPickaxeBlocks = (vanillaFluxBlocks + addonBlocks).collect { "fluxnetworks:${it}".toString() }
+        if (!pickaxeBlocks.containsAll(requiredPickaxeBlocks)) {
+            throw new GradleException("Missing Flux pickaxe tags: ${requiredPickaxeBlocks - pickaxeBlocks}")
+        }
+        addonBlocks.each { id ->
+            def loot = parseOverlayJson("data/fluxnetworks/loot_table/blocks/${id}.json")
+            def entry = loot.pools.collectMany { it.entries }.find { it.name == "fluxnetworks:${id}" }
+            if (loot.type != 'minecraft:block' || entry?.type != 'minecraft:item') {
+                throw new GradleException("Missing self drop for ${id}")
+            }
+            def copied = entry.functions?.find { it.function == 'minecraft:copy_components' && it.source == 'block_entity' }?.include
+            if ((ultimateBlocks.contains(id) &&
+                    !copied?.containsAll(['fluxnetworks:device_config', 'fluxnetworks:stored_energy', 'fluxnetworks:symbol_energy'])) ||
+                    (id == 'test_engine' && !copied?.contains('fluxnetworks:test_engine_authorized'))) {
+                throw new GradleException("Missing preserved drop components for ${id}")
             }
         }
         def patchedResourceNames = project.fileTree(resourcePatchDirectory).matching { include '**/*.json' }.files.collect {
@@ -313,7 +526,8 @@ tasks.register('auditAddonJar') {
         } as Set
         diff.resourceChanges.each { name ->
             if (!overlay.containsKey(name) ||
-                    (!patchedResourceNames.contains(name) && sha256(overlay[name]) != sha256(diff.patched[name]))) {
+                    (!patchedResourceNames.contains(name) && !releaseResourceFiles.containsKey(name) &&
+                            sha256(overlay[name]) != sha256(diff.patched[name]))) {
                 throw new GradleException("Overlay resource is missing or changed: ${name}")
             }
         }
@@ -336,6 +550,12 @@ tasks.register('auditAddonJar') {
         if (!toml.contains('modId = "fluxnetworks"') ||
                 !toml.contains('modId = "fluxnetworks_ultimate_addon"')) {
             throw new GradleException('Combined Flux Networks metadata is incomplete')
+        }
+        def addonMetadata = /(?m)^modId = "fluxnetworks_ultimate_addon"\r?\nversion = "${java.util.regex.Pattern.quote(project.version.toString())}"$/
+        if (!(toml =~ addonMetadata) || ['META-INF/neoforge.mods.toml', 'META-INF/mods.toml'].any {
+            !(new String(outer[it], StandardCharsets.UTF_8) =~ addonMetadata)
+        }) {
+            throw new GradleException('The addon version differs between Gradle and the mod metadata')
         }
         logger.lifecycle("Addon audit passed: ${addonJar.name}, outer ${addonJar.length()} bytes, " +
                 "overlay ${outer[payload].length} bytes")

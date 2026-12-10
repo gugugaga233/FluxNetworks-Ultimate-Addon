@@ -1,0 +1,19 @@
+{
+  "type": "fluxnetworks:flux_storage_recipe",
+  "category": "misc",
+  "group": "fluxnetworks",
+  "pattern": [
+    "bbb",
+    "bbb",
+    "bbb"
+  ],
+  "key": {
+    "b": {
+      "item": "fluxnetworks:gargantuan_flux_storage"
+    }
+  },
+  "result": {
+    "item": "fluxnetworks:ultimate_flux_storage",
+    "count": 1
+  }
+}

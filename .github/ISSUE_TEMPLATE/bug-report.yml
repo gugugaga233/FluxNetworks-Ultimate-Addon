@@ -1,0 +1,30 @@
+name: "Bug report / 问题反馈"
+description: "Report a reproducible addon issue / 报告可复现的附属问题"
+body:
+  - type: dropdown
+    id: loader
+    attributes:
+      label: "Minecraft and loader / 游戏与加载器"
+      options:
+        - "1.21.1 NeoForge"
+        - "1.20.1 Forge"
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: "Addon, Flux Networks and loader versions / 附属、前置和加载器版本"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: "Steps, expected result, actual result / 操作步骤、预期与实际结果"
+      description: "For energy transfer bugs, include the connector, target block, connected face, and transfer rate with units. / 传能问题请附节点、目标方块、连接面和带单位的速率。"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Logs or screenshots / 日志或截图"
+      description: "For crashes, include the crash report and latest.log. Redact sensitive information first. / 崩溃请附报告与 latest.log，上传前请移除敏感信息。"

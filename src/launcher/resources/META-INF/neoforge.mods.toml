@@ -4,11 +4,11 @@ license = "MIT"
 
 [[mods]]
 modId = "fluxnetworks_ultimate_addon"
-version = "1.0.0"
+version = "${addon_version}"
 displayName = "Flux Networks Ultimate Addon"
 logoFile = "assets/fluxnetworks/icon.png"
 authors = "gugugaga233"
-description = '''Adds the BigNumber energy system, ultimate devices and test engine to Flux Networks 8.0.0.'''
+description = '''Adds BigNumber energy, ultimate devices, test engine and long-based Mekanism output to Flux Networks 8.0.0.'''
 
 [[dependencies.fluxnetworks_ultimate_addon]]
 modId = "neoforge"

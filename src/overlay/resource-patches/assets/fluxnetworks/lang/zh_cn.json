@@ -1,3 +1,8 @@
 {
-  "gui.fluxnetworks.ultimate.tower_layers": "已进入高阶能级"
+  "commands.fluxnetworks.draconic_pylon_input": "龙之进化能量塔 OP 输入：%s",
+  "commands.fluxnetworks.draconic_pylon_input.status": "龙之进化能量塔 OP 输入当前状态：%s",
+  "commands.fluxnetworks.draconic_pylon_input.enabled": "龙之进化能量塔 OP 输入已开启，当前状态：%s",
+  "commands.fluxnetworks.draconic_pylon_input.disabled": "龙之进化能量塔 OP 输入已关闭，当前状态：%s",
+  "gui.fluxnetworks.ultimate.tower_layers": "已进入高阶能级",
+  "fluxnetworks.ultimate.limit_hint": "输入整数限额（如 1e100）或「无上限」，回车确认。"
 }
