@@ -35,3 +35,15 @@ The build can reuse matching Gradle cache entries for the libraries in `local-de
 - 构建 / Build: `.\gradlew.bat build`（含 / includes `verifyAddonCoremodPayload`）。
 - 产物 / Output: `build/libs/FluxNetworks-Ultimate-Addon-1.20.1-Forge-1.20.1-1.0.25-forge.jar`。
 - 不要分发 / Do not distribute the `-intermediate.jar`.
+
+## API documentation and game resources
+
+Run `./gradlew javadoc` with the same JDK and local dependencies as the build.
+The generated HTML starts at `build/docs/javadoc/index.html` in the selected
+loader project. On Windows, use `gradlew.bat javadoc`.
+
+Use the block registry namespace for loot table paths. Minecraft 1.21.1 uses
+`data/<namespace>/loot_table/blocks/` and Minecraft 1.20.1 uses
+`data/<namespace>/loot_tables/blocks/`. See the
+[NeoForge loot table documentation](https://docs.neoforged.net/docs/1.21.1/resources/server/loottables/)
+and the [Forge loot table provider documentation](https://docs.minecraftforge.net/en/1.20.1/datagen/server/loottables/).
