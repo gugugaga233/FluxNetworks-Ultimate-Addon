@@ -17,6 +17,12 @@ Choose the matching Minecraft version and loader. Install **both the official de
 
 [官方前置 / Official dependency](https://www.curseforge.com/minecraft/mc-mods/flux-networks) · [构建 / Build guide](docs/build.md)
 
+## 下载与发行归档 / Downloads and release archive
+
+- [GitHub Releases](https://github.com/gugugaga233/FluxNetworks-Ultimate-Addon/releases) · [CurseForge 文件 / Files](https://www.curseforge.com/minecraft/mc-mods/flux-networks-ultimate-addon/files/all)
+- [按加载器查找历史 JAR 和日志 / Find historical JARs and notes by loader](docs/RELEASES.md)
+- CurseForge 的 Forge `1.0.25-forge-intermediate.jar` 仅作历史归档，不是可安装成品。 / The CurseForge Forge `1.0.25-forge-intermediate.jar` is archived for reference, not for installation.
+
 ## 更新记录 / Changelogs
 
 - NeoForge: [历史更新 / Archived changelogs](docs/changelog-neoforge.md)
