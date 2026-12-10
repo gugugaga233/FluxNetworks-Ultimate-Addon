@@ -6,6 +6,7 @@ import net.neoforged.neoforgespi.locating.IModFile;
 import net.neoforged.neoforgespi.locating.IModFileReader;
 import net.neoforged.neoforgespi.locating.ModFileDiscoveryAttributes;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -16,6 +17,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.zip.ZipInputStream;
 
 /**
  * Discovers the supported Flux Networks JAR and attaches the addon's overlay before mod loading.
@@ -33,8 +35,7 @@ public final class FluxNetworksOverlayReader implements IModFileReader {
     private static volatile Path extractedOverlay;
 
     private static String readOverlayHash() {
-        try (InputStream input = FluxNetworksOverlayReader.class.getResourceAsStream(
-                "/META-INF/fluxnetworks-ultimate-addon/overlay.sha256")) {
+        try (InputStream input = openPayloadResource("/META-INF/fluxnetworks-ultimate-addon/overlay.sha256")) {
             if (input == null) {
                 throw new IllegalStateException("Missing embedded Flux Networks overlay hash");
             }
@@ -116,7 +117,7 @@ public final class FluxNetworksOverlayReader implements IModFileReader {
                 Files.createDirectories(directory);
                 if (!Files.isRegularFile(destination) || !OVERLAY_SHA256.equals(sha256(destination))) {
                     Path temporary = Files.createTempFile(directory, "overlay-", ".tmp");
-                    try (InputStream input = FluxNetworksOverlayReader.class.getResourceAsStream(OVERLAY_RESOURCE)) {
+                    try (InputStream input = openPayloadResource(OVERLAY_RESOURCE)) {
                         if (input == null) {
                             throw new IllegalStateException("Missing embedded Flux Networks overlay payload");
                         }
@@ -140,6 +141,25 @@ public final class FluxNetworksOverlayReader implements IModFileReader {
             }
             extractedOverlay = destination;
             return destination;
+        }
+    }
+
+    private static InputStream openPayloadResource(String path) throws IOException {
+        InputStream standalone = FluxNetworksOverlayReader.class.getResourceAsStream(path);
+        if (standalone != null) {
+            return standalone;
+        }
+        InputStream nested = FluxNetworksOverlayReader.class.getResourceAsStream("/META-INF/dyson-bundle/flux.jar");
+        if (nested == null) {
+            return null;
+        }
+        try (ZipInputStream zip = new ZipInputStream(nested)) {
+            for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                if (entry.getName().equals(path.substring(1))) {
+                    return new ByteArrayInputStream(zip.readAllBytes());
+                }
+            }
+            return null;
         }
     }
 
