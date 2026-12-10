@@ -1,6 +1,5 @@
-import java.security.MessageDigest
-import java.util.zip.ZipFile
-
+import net.minecraftforge.gradle.common.util.RunConfig
+import net.minecraftforge.gradle.userdev.UserDevExtension
 plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
     id 'org.parchmentmc.librarian.forgegradle' version '1.+'
@@ -10,121 +9,27 @@ plugins {
 
 version = "${minecraft_version}-${addon_version}"
 group = 'dev.gugugaga233.fluxnetworksultimateaddon'
-archivesBaseName = 'FluxNetworks-Ultimate-Addon-1.20.1-Forge'
-
-def officialFluxJar = file('patch-source/FluxNetworks-1.20.1-7.2.1.15.jar')
-def intermediateAddonPayload = layout.buildDirectory.dir('generated/intermediate-addon-payload')
-def relocatedAddonJar = layout.buildDirectory.file('generated/relocated-addon.jar')
-def forgeReobfInputJar = layout.buildDirectory.file("libs/${archivesBaseName}-${version}.jar")
-def finalAddonPayload = layout.buildDirectory.dir('generated/final-addon-payload')
-def patchToolClasses = layout.buildDirectory.dir('classes/addon-patch-tool')
-def coremodPatchFile = layout.buildDirectory.file('generated/coremods/fluxnetworks_ultimate_addon_patches.json')
-def processedModsToml = layout.buildDirectory.file('resources/main/META-INF/mods.toml')
-def patchClassNames = [
-        'sonar.fluxnetworks.FluxNetworks',
-        'sonar.fluxnetworks.FluxConfig',
-        'sonar.fluxnetworks.FluxConfig$Server',
-        'sonar.fluxnetworks.api.FluxCapabilities',
-        'sonar.fluxnetworks.api.energy.EnergyType',
-        'sonar.fluxnetworks.api.misc.FluxConfigurationType',
-        'sonar.fluxnetworks.api.network.AccessLevel',
-        'sonar.fluxnetworks.api.network.NetworkMember',
-        'sonar.fluxnetworks.client.gui.GuiFluxDeviceHome',
-        'sonar.fluxnetworks.client.gui.button.FluxEditBox',
-        'sonar.fluxnetworks.client.gui.basic.GuiFluxCore',
-        'sonar.fluxnetworks.client.gui.basic.GuiTabCore',
-        'sonar.fluxnetworks.client.gui.basic.GuiTabCore$1',
-        'sonar.fluxnetworks.client.gui.popup.PopupMemberEdit',
-        'sonar.fluxnetworks.client.gui.tab.GuiTabConnections',
-        'sonar.fluxnetworks.client.gui.tab.GuiTabCreate',
-        'sonar.fluxnetworks.client.gui.tab.GuiTabDetailedSelection',
-        'sonar.fluxnetworks.client.gui.tab.GuiTabEditAbstract',
-        'sonar.fluxnetworks.client.gui.tab.GuiTabMembers',
-        'sonar.fluxnetworks.client.gui.tab.GuiTabSelection',
-        'sonar.fluxnetworks.client.gui.tab.GuiTabSettings',
-        'sonar.fluxnetworks.client.gui.tab.GuiTabStatistics',
-        'sonar.fluxnetworks.client.mui.DeviceHomeTab',
-        'sonar.fluxnetworks.client.mui.DeviceHomeTab$ConnectorView',
-        'sonar.fluxnetworks.client.mui.DeviceHomeTab$ConnectorView$1',
-        'sonar.fluxnetworks.client.mui.DeviceHomeTab$ConnectorView$2',
-        'sonar.fluxnetworks.client.mui.DeviceHomeTab$ConnectorView$3',
-        'sonar.fluxnetworks.client.mui.DeviceHomeTab$TextFieldStart',
-        'sonar.fluxnetworks.common.connection.FluxMenu',
-        'sonar.fluxnetworks.common.connection.FluxNetwork',
-        'sonar.fluxnetworks.common.connection.FluxNetworkData',
-        'sonar.fluxnetworks.common.connection.NetworkStatistics',
-        'sonar.fluxnetworks.common.connection.ServerFluxNetwork',
-        'sonar.fluxnetworks.common.connection.TransferHandler',
-        'sonar.fluxnetworks.common.device.FluxControllerHandler',
-        'sonar.fluxnetworks.common.device.FluxControllerHandler$1',
-        'sonar.fluxnetworks.common.device.FluxControllerHandler$WirelessHandler',
-        'sonar.fluxnetworks.common.device.FluxConnectorHandler',
-        'sonar.fluxnetworks.common.device.FluxPlugHandler',
-        'sonar.fluxnetworks.common.device.FluxPointHandler',
-        'sonar.fluxnetworks.common.device.FluxStorageHandler',
-        'sonar.fluxnetworks.common.device.FluxStorageHandler$Basic',
-        'sonar.fluxnetworks.common.device.FluxStorageHandler$Herculean',
-        'sonar.fluxnetworks.common.device.FluxStorageHandler$Gargantuan',
-        'sonar.fluxnetworks.common.device.SideTransfer',
-        'sonar.fluxnetworks.common.device.TileFluxDevice',
-        'sonar.fluxnetworks.common.item.FluxDeviceItem',
-        'sonar.fluxnetworks.common.item.ItemFluxConfigurator',
-        'sonar.fluxnetworks.common.util.FluxCommands',
-        'sonar.fluxnetworks.common.util.FluxGuiStack',
-        'sonar.fluxnetworks.common.util.EnergyUtils',
-        'sonar.fluxnetworks.common.util.FluxUtils',
-        'sonar.fluxnetworks.common.crafting.FluxStorageRecipe',
-        'sonar.fluxnetworks.common.crafting.FluxStorageRecipeSerializer',
-        'sonar.fluxnetworks.register.ClientMessages',
-        'sonar.fluxnetworks.register.ClientRegistration',
-        'sonar.fluxnetworks.register.EventHandler',
-        'sonar.fluxnetworks.register.Messages',
-        'sonar.fluxnetworks.register.Registration',
-        'sonar.fluxnetworks.register.RegistryBlockEntityTypes',
-        'sonar.fluxnetworks.register.RegistryBlocks',
-        'sonar.fluxnetworks.register.RegistryCreativeModeTabs',
-        'sonar.fluxnetworks.register.RegistryItems',
-        'sonar.fluxnetworks.register.RegistryMenuTypes',
-        'sonar.fluxnetworks.api.network.WirelessType',
-        'sonar.fluxnetworks.client.gui.tab.GuiTabWireless'
-]
+base {
+    archivesName = 'FluxNetworks-Ultimate-Addon-1.20.1-Forge'
+}
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-minecraft {
-    mappings channel: 'parchment', version: '2023.07.16-1.20.1'
-
-    runs {
-        client {
-            workingDirectory project.file('run-forge')
-            property 'forge.logging.console.level', 'debug'
-            mods {
-                fluxnetworks {
-                    source sourceSets.main
-                }
-            }
-        }
-
-        server {
-            workingDirectory project.file('run-forge')
-            property 'forge.logging.console.level', 'debug'
-            args '--nogui'
-            mods {
-                fluxnetworks {
-                    source sourceSets.main
-                }
-            }
-        }
-    }
+def forge = extensions.getByType(UserDevExtension)
+forge.mappings('parchment', '2023.07.16-1.20.1')
+forge.runs.configureEach { RunConfig run ->
+    run.workingDirectory(layout.projectDirectory.dir('run-forge').asFile)
+    run.property('forge.logging.console.level', 'debug')
+    run.mods.maybeCreate('fluxnetworks').source(sourceSets.main)
+}
+forge.runs.create('client')
+forge.runs.create('server') { RunConfig run ->
+    run.args('--nogui')
 }
 
 sourceSets {
     main {
         java.setSrcDirs(['src/forge/base-java', 'src/forge/addon-java', 'src/forge/addon-entry'])
-        java {
-            // Forge 1.20.1 equivalents for the former NeoForge-only sources are
-            // kept in the independent port and compiled as normal addon code.
-        }
         resources {
             setSrcDirs(['src/forge/addon-resources'])
             exclude '**/*.psd'
@@ -155,20 +60,8 @@ repositories {
     mavenCentral()
 }
 
-configurations {
-    addonPatchSerializer
-}
-
 dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-
-    addonPatchSerializer 'org.ow2.asm:asm:9.7'
-    addonPatchSerializer 'org.ow2.asm:asm-tree:9.7'
-    addonPatchSerializer 'org.ow2.asm:asm-commons:9.7'
-    addonPatchSerializer 'org.openjdk.nashorn:nashorn-core:15.3'
-
-    // The official 1.20.1 Forge mod stays in its own JAR at runtime.
-    compileOnly files(officialFluxJar)
+    add('minecraft', "net.minecraftforge:forge:${minecraft_version}-${forge_version}".toString())
 
     def cache = new File(gradle.gradleUserHomeDir, 'caches/modules-2/files-2.1')
     def runtimeMods = file(providers.gradleProperty('forgeDependencyDir').getOrElse('local-deps'))
@@ -185,14 +78,16 @@ dependencies {
         }
         throw new GradleException("Missing compile dependency: ${runtimeMods}/${runtimeJarName}")
     }
-    compileOnly files(
+    compileOnly files(providers.provider {
+        [
             cachedOrRuntimeJar('mekanism/Mekanism/1.20.1-10.4.16.80', 'Mekanism-1.20.1-10.4.16.80.jar', '**/*-api.jar'),
             cachedOrRuntimeJar("mezz.jei/jei-${minecraft_version}-common-api/${jei_version}", 'jei-1.20.1-forge-15.3.0.4.jar', '**/*.jar'),
             cachedOrRuntimeJar("mezz.jei/jei-${minecraft_version}-forge-api/${jei_version}", 'jei-1.20.1-forge-15.3.0.4.jar', '**/*.jar'),
             cachedOrRuntimeJar("top.theillusivec4.curios/curios-forge/${curios_version}", 'curios-forge-5.7.2+1.20.1.jar', '**/*-api.jar'),
             cachedOrRuntimeJar("icyllis.modernui/ModernUI-Core/${modernui_core_version}", 'ModernUI-Forge-1.20.1-3.10.1.4.jar', '**/*.jar'),
             cachedOrRuntimeJar("icyllis.modernui/ModernUI-Forge/${minecraft_version}-${modernui_forge_version}", 'ModernUI-Forge-1.20.1-3.10.1.4.jar', '**/*.jar')
-    )
+        ].flatten()
+    })
     // Optional 1.20.1 Forge integrations. Local copies keep the build
     // deterministic and compile-time only; the final addon leaves their
     // loading to Forge's normal optional-mod checks.
@@ -213,244 +108,14 @@ processResources {
     }
 }
 
-def sha256Bytes = { byte[] bytes ->
-    MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
-}
-
-def readZipEntries = { File source ->
-    def entries = [:]
-    new ZipFile(source).withCloseable { zip ->
-        zip.entries().each { entry ->
-            if (!entry.directory) {
-                zip.getInputStream(entry).withCloseable { input -> entries[entry.name] = input.readAllBytes() }
-            }
-        }
-    }
-    entries
-}
-
-tasks.register('prepareIntermediateAddonPayload') {
-    dependsOn tasks.classes, tasks.processResources
-    inputs.file(officialFluxJar)
-    inputs.files(sourceSets.main.output.files)
-    outputs.dir(intermediateAddonPayload)
-    doLast {
-        if (!officialFluxJar.isFile()) {
-            throw new GradleException("Missing official Flux Networks JAR: ${officialFluxJar}")
-        }
-
-        File output = intermediateAddonPayload.get().asFile
-        project.delete(output)
-        output.mkdirs()
-
-        Map<String, byte[]> official = readZipEntries(officialFluxJar)
-        sourceSets.main.output.files.findAll { it.isDirectory() }.each { root ->
-            project.fileTree(root).files.each { source ->
-                String name = root.toPath().relativize(source.toPath()).toString()
-                        .replace(File.separatorChar, '/' as char)
-                if (name == 'META-INF/mods.toml') return
-                byte[] bytes = source.bytes
-                if (official.containsKey(name) && sha256Bytes(bytes) == sha256Bytes(official[name])) return
-                File destination = new File(output, name)
-                destination.parentFile.mkdirs()
-                destination.bytes = bytes
-            }
-        }
-
-        logger.lifecycle('Prepared reobfuscation payload with ' +
-                project.fileTree(output).files.size() + ' entries')
-    }
-}
-
-def intermediateAddonJar = tasks.register('intermediateAddonJar', Jar) {
-    dependsOn tasks.named('prepareIntermediateAddonPayload')
-    archiveFileName = "${archivesBaseName}-${version}-intermediate.jar"
-    destinationDirectory = layout.buildDirectory.dir('libs')
-    from(intermediateAddonPayload)
-    includeEmptyDirs = false
-    preserveFileTimestamps = false
-    reproducibleFileOrder = true
-    manifest {
-        attributes([
-                'Specification-Title'     : 'Flux-Networks-Ultimate-Addon',
-                'Specification-Vendor'    : 'gugugaga233',
-                'Specification-Version'   : '1',
-                'Implementation-Title'    : project.name,
-                'Implementation-Version'  : project.version,
-                'Implementation-Vendor'   : 'gugugaga233'
-        ])
-    }
-}
-
-tasks.register('compileAddonPatchSerializer', org.gradle.api.tasks.compile.JavaCompile) {
-    source = fileTree('src/forge/patch-tool') {
-        include '**/*.java'
-    }
-    classpath = configurations.addonPatchSerializer
-    destinationDirectory = patchToolClasses
-    options.encoding = 'UTF-8'
-    options.release = 17
-}
-
-tasks.register('relocateAddonClasses') {
-    dependsOn tasks.named('compileAddonPatchSerializer'), tasks.named('reobfJar')
-    inputs.file(layout.buildDirectory.file('reobfJar/output.jar'))
-    inputs.file(officialFluxJar)
-    inputs.files(configurations.addonPatchSerializer)
-    inputs.files(fileTree('src/forge/patch-tool') { include '**/*.java' })
-    outputs.file(relocatedAddonJar)
-    doLast {
-        project.javaexec {
-            classpath = files(patchToolClasses) + configurations.addonPatchSerializer
-            mainClass = 'dev.gugugaga233.fluxnetworksultimateaddon.patchtool.AddonClassRelocator'
-            args = [
-                    layout.buildDirectory.file('reobfJar/output.jar').get().asFile.absolutePath,
-                    relocatedAddonJar.get().asFile.absolutePath,
-                    officialFluxJar.absolutePath
-            ]
-        }
-    }
-}
-
-tasks.register('prepareForgeReobfInput') {
-    dependsOn intermediateAddonJar
-    inputs.file(intermediateAddonJar.flatMap { it.archiveFile })
-    outputs.file(forgeReobfInputJar)
-    doLast {
-        File target = forgeReobfInputJar.get().asFile
-        target.parentFile.mkdirs()
-        target.bytes = intermediateAddonJar.get().archiveFile.get().asFile.bytes
-    }
-}
-
-tasks.jar.configure { enabled = false }
-tasks.matching { it.name == 'reobfJar' }.configureEach {
-    dependsOn tasks.named('prepareForgeReobfInput')
-    jvmArgs.addAll(['-Xms64m', '-Xmx768m', '-XX:+UseSerialGC'])
-}
-
-tasks.register('generateAddonCoremodPatches') {
-    dependsOn tasks.named('relocateAddonClasses')
-    inputs.file(relocatedAddonJar)
-    inputs.files(configurations.addonPatchSerializer)
-    inputs.files(fileTree('src/forge/patch-tool') { include '**/*.java' })
-    outputs.file(coremodPatchFile)
-    doLast {
-        project.javaexec {
-            classpath = files(patchToolClasses) + configurations.addonPatchSerializer
-            mainClass = 'dev.gugugaga233.fluxnetworksultimateaddon.patchtool.AddonPatchSerializer'
-            args = ([
-                    relocatedAddonJar.get().asFile.absolutePath,
-                    coremodPatchFile.get().asFile.absolutePath
-            ] + patchClassNames)
-        }
-    }
-}
-
-tasks.register('verifyAddonCoremodPayload') {
-    dependsOn tasks.named('generateAddonCoremodPatches')
-    inputs.file(officialFluxJar)
-    inputs.file(coremodPatchFile)
-    inputs.file('src/forge/addon-resources/coremods/fluxnetworks_ultimate_addon.js')
-    doLast {
-        project.javaexec {
-            classpath = files(patchToolClasses) + configurations.addonPatchSerializer
-            mainClass = 'dev.gugugaga233.fluxnetworksultimateaddon.patchtool.CoremodPayloadVerifier'
-            args = ([
-                    officialFluxJar.absolutePath,
-                    coremodPatchFile.get().asFile.absolutePath,
-                    file('src/forge/addon-resources/coremods/fluxnetworks_ultimate_addon.js').absolutePath
-            ] + patchClassNames)
-        }
-    }
-}
-
-tasks.register('prepareFinalIndependentAddonPayload') {
-    dependsOn tasks.named('verifyAddonCoremodPayload'), tasks.processResources
-    inputs.file(officialFluxJar)
-    inputs.file(relocatedAddonJar)
-    inputs.file(coremodPatchFile)
-    inputs.file(processedModsToml)
-    outputs.dir(finalAddonPayload)
-    doLast {
-        if (!officialFluxJar.isFile()) {
-            throw new GradleException("Missing official Flux Networks JAR: ${officialFluxJar}")
-        }
-
-        File output = finalAddonPayload.get().asFile
-        project.delete(output)
-        output.mkdirs()
-
-        Map<String, byte[]> official = readZipEntries(officialFluxJar)
-        Map<String, byte[]> intermediate = readZipEntries(relocatedAddonJar.get().asFile)
-        Set<String> patchEntries = patchClassNames.collect {
-            it.replace('.', '/') + '.class'
-        } as Set<String>
-
-        patchEntries.each { entry ->
-            if (!intermediate.containsKey(entry)) {
-                throw new GradleException("Missing coremod replacement class in reobfuscated output: ${entry}")
-            }
-        }
-
-        def writeEntry = { String name, byte[] bytes ->
-            File destination = new File(output, name)
-            destination.parentFile.mkdirs()
-            destination.bytes = bytes
-        }
-
-        intermediate.each { name, bytes ->
-            if (name == 'META-INF/MANIFEST.MF' || name == 'META-INF/mods.toml') return
-            if (patchEntries.contains(name)) return
-            if (name.endsWith('.class') && official.containsKey(name)) {
-                // Existing Flux Networks classes are supplied by the official runtime JAR.
-                return
-            }
-            if (official.containsKey(name) && sha256Bytes(bytes) == sha256Bytes(official[name])) return
-            writeEntry(name, bytes)
-        }
-
-        File modsToml = processedModsToml.get().asFile
-        if (!modsToml.isFile()) {
-            throw new GradleException("Missing processed addon metadata: ${modsToml}")
-        }
-        writeEntry('META-INF/mods.toml', modsToml.bytes)
-        writeEntry('coremods/fluxnetworks_ultimate_addon_patches.json', coremodPatchFile.get().asFile.bytes)
-
-        patchEntries.each { entry ->
-            if (new File(output, entry).isFile()) {
-                throw new GradleException("Final independent addon leaked an official class: ${entry}")
-            }
-        }
-
-        logger.lifecycle('Prepared final independent addon payload with ' +
-                project.fileTree(output).files.size() + ' entries and ' + patchEntries.size() + ' class replacements')
-    }
-}
-
-def independentAddonJar = tasks.register('independentAddonJar', Jar) {
-    dependsOn tasks.named('prepareFinalIndependentAddonPayload')
-    archiveFileName = "${archivesBaseName}-${version}.jar"
-    destinationDirectory = layout.buildDirectory.dir('libs')
-    from(finalAddonPayload)
-    includeEmptyDirs = false
-    preserveFileTimestamps = false
-    reproducibleFileOrder = true
-    manifest {
-        attributes([
-                'Specification-Title'     : 'Flux-Networks-Ultimate-Addon',
-                'Specification-Vendor'    : 'gugugaga233',
-                'Specification-Version'   : '1',
-                'Implementation-Title'    : project.name,
-                'Implementation-Version'  : project.version,
-                'Implementation-Vendor'   : 'gugugaga233'
-        ])
-    }
-}
-
-tasks.assemble.dependsOn tasks.named('independentAddonJar')
-tasks.build.dependsOn tasks.named('independentAddonJar')
+apply from: 'gradle/packaging.gradle'
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.addBooleanOption('Xdoclint:all,-missing', true)
 }
